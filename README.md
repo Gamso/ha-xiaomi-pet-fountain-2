@@ -2,8 +2,7 @@
 
 Local integration for the **Xiaomi Smart Pet Fountain 2** (`xiaomi.pet_waterer.iv02` or `xiaomi.pet_waterer.70m2`):
 no Xiaomi cloud, the fountain is read and controlled on your network with the
-miIO/MIoT protocol (UDP 54321), through
-[python-miio](https://github.com/rytilahti/python-miio).
+miIO/MIoT protocol (UDP 54321). It installs no Python package.
 
 Its main feature is **mode keeping**: the fountain forgets its water mode when
 it loses mains power and comes back in auto mode. The integration writes your
@@ -28,7 +27,7 @@ Copy `custom_components/xiaomi_pet_fountain_2` into the `custom_components`
 folder of your Home Assistant configuration, then restart Home Assistant.
 
 Home Assistant 2026.3 or later is required (Python 3.14). The integration is
-tested with Home Assistant 2026.9.
+tested with Home Assistant 2026.12.
 
 ## Configuration
 
@@ -227,9 +226,9 @@ fountain falls back to after a power cut. Reports with diagnostics are welcome.
   for the Xiaomi Smart Pet Food Feeder 2, which also talk MIoT over python-miio.
   No code was copied from them (GPL-3.0); this integration is written from
   scratch.
-- [python-miio](https://github.com/rytilahti/python-miio) (GPL-3.0) for the
-  miIO protocol; it is installed by Home Assistant as a requirement, not
-  bundled.
+- [python-miio](https://github.com/rytilahti/python-miio) (GPL-3.0), the
+  reference implementation of the miIO protocol: the client of this integration
+  is written from scratch and checked against its packets.
 - MIoT spec: [home.miot-spec.com](https://home.miot-spec.com/s/xiaomi.pet_waterer.iv02).
 
 ## License

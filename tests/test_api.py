@@ -1,4 +1,4 @@
-"""MIoT client over python-miio (simulated device)."""
+"""MIoT client (simulated device)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import time
 from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
-from miio.exceptions import DeviceError
 import pytest
 
 from custom_components.xiaomi_pet_fountain_2.api import (
@@ -20,6 +19,7 @@ from custom_components.xiaomi_pet_fountain_2.const import (
     PROP_MODE,
     PROPERTIES_PER_REQUEST,
 )
+from custom_components.xiaomi_pet_fountain_2.miio import MiioDeviceError
 
 from .conftest import HOST, TOKEN, FakeFountain
 
@@ -59,7 +59,7 @@ async def test_action(hass: HomeAssistant, fountain: FakeFountain) -> None:
 
 
 async def test_errors_are_mapped(hass: HomeAssistant, fountain: FakeFountain) -> None:
-    """python-miio errors become FountainConnectionError / FountainCommandError."""
+    """miIO errors become FountainConnectionError / FountainCommandError."""
     client = FountainClient(hass, HOST, TOKEN)
     fountain.online = False
     with pytest.raises(FountainConnectionError):
@@ -70,7 +70,7 @@ async def test_errors_are_mapped(hass: HomeAssistant, fountain: FakeFountain) ->
 
     fountain.online = True
     with (
-        patch.object(fountain, "send", side_effect=DeviceError({"code": -1, "message": "x"})),
+        patch.object(fountain, "send", side_effect=MiioDeviceError({"code": -1, "message": "x"})),
         pytest.raises(FountainCommandError),
     ):
         await client.async_get_properties([PROP_MODE])

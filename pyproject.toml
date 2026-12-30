@@ -1,6 +1,6 @@
 [project]
 name = "ha-xiaomi-pet-fountain-2"
-version = "1.0.2"
+version = "1.0.3"
 description = "Home Assistant custom integration for the Xiaomi Smart Pet Fountain 2 (local MIoT)"
 readme = "README.md"
 license = "MIT"
@@ -9,11 +9,10 @@ requires-python = ">=3.14"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-p no:respx"
+pythonpath = ["."]
 testpaths = ["tests"]
-filterwarnings = [
-  # python-miio 0.5.12 (same pin as Home Assistant core) on Python 3.14
-  "ignore::DeprecationWarning:miio.*",
-]
 
 [tool.ruff]
 target-version = "py314"
