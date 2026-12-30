@@ -76,13 +76,13 @@ async def test_polling_failure_and_recovery(
     fountain.online = False
     freezer.tick(timedelta(seconds=31))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert not coordinator.last_update_success
 
     fountain.online = True
     fountain.set(2, 4, 0)
     freezer.tick(timedelta(seconds=31))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert coordinator.last_update_success
     assert coordinator.data["mode"] == 0
