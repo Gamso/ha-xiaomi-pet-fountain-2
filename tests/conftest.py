@@ -1,4 +1,4 @@
-"""Fixtures: a simulated fountain behind python-miio's Device class."""
+"""Fixtures: a simulated fountain behind the miIO client."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from typing import Any
 from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
-from miio import DeviceException
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.xiaomi_pet_fountain_2.const import DOMAIN
+from custom_components.xiaomi_pet_fountain_2.miio import MiioError
 
 HOST = "192.168.1.50"
 TOKEN = "0123456789abcdef0123456789abcdef"
@@ -77,15 +77,15 @@ class FakeFountain:
 
     def handshake(self) -> None:
         if not self.online:
-            raise DeviceException("Unable to discover the device")
+            raise MiioError("Unable to discover the device")
 
     def send(self, token: str, command: str, params: Any) -> Any:
         self.requests.append((command, params))
         if not self.online or token != self.token:
-            raise DeviceException("No response from the device")
+            raise MiioError("No response from the device")
         if self.fail_next > 0:
             self.fail_next -= 1
-            raise DeviceException("No response from the device")
+            raise MiioError("No response from the device")
         if command == "miIO.info":
             return {"model": self.model, "mac": self.mac, "fw_ver": "1.0.0_0042", "hw_ver": "esp32"}
         if command == "get_properties":
@@ -124,7 +124,7 @@ class FakeFountain:
 
 
 class FakeMiioDevice:
-    """Stands for miio.Device: forwards to the FakeFountain."""
+    """Stands for MiioDevice: forwards to the FakeFountain."""
 
     def __init__(self, fountain: FakeFountain, token: str) -> None:
         self._fountain = fountain
@@ -133,13 +133,8 @@ class FakeMiioDevice:
     def send_handshake(self) -> None:
         self._fountain.handshake()
 
-    def send(self, command: str, parameters: Any = None, retry_count: int | None = None) -> Any:
+    def send(self, command: str, parameters: Any = None, retry_count: int = 0) -> Any:
         return self._fountain.send(self._token, command, parameters)
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load the integration from custom_components."""
 
 
 @pytest.fixture
@@ -147,10 +142,10 @@ def fountain() -> Generator[FakeFountain]:
     """A simulated fountain; every FountainClient talks to it."""
     fake = FakeFountain()
 
-    def factory(ip: str, token: str, timeout: int | None = None) -> FakeMiioDevice:
+    def factory(host: str, token: str, timeout: float) -> FakeMiioDevice:
         return FakeMiioDevice(fake, token)
 
-    with patch("custom_components.xiaomi_pet_fountain_2.api.Device", side_effect=factory):
+    with patch("custom_components.xiaomi_pet_fountain_2.api.MiioDevice", side_effect=factory):
         yield fake
 
 

@@ -1,7 +1,7 @@
-"""Local MIoT client for the fountain, on top of python-miio.
+"""Local MIoT client for the fountain, on top of the miIO protocol.
 
-python-miio is synchronous: every call runs in Home Assistant's executor,
-one at a time (the miIO protocol keeps a message id per device), and is
+The miIO client is synchronous: every call runs in Home Assistant's executor,
+one at a time (it keeps a message id and the clock of the device), and is
 bounded both by the socket timeout and by an asyncio timeout.
 """
 
@@ -14,8 +14,6 @@ import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from miio import Device, DeviceException
-from miio.exceptions import DeviceError
 
 from .const import (
     CALL_TIMEOUT,
@@ -25,6 +23,7 @@ from .const import (
     PROPERTIES_PER_REQUEST,
     MiotProperty,
 )
+from .miio import MiioDevice, MiioDeviceError, MiioError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,13 +56,13 @@ class FountainInfo:
 
 
 class FountainClient:
-    """Async facade over a python-miio Device."""
+    """Async facade over a miIO device."""
 
     def __init__(self, hass: HomeAssistant, host: str, token: str) -> None:
         """Create the client; no network traffic until the first call."""
         self._hass = hass
         self.host = host
-        self._device = Device(host, token, timeout=DEVICE_TIMEOUT)
+        self._device = MiioDevice(host, token, timeout=DEVICE_TIMEOUT)
         self._lock = asyncio.Lock()
 
     async def _call[T](self, func: Callable[..., T], *args: Any) -> T:
@@ -75,11 +74,9 @@ class FountainClient:
                 raise FountainConnectionError(
                     f"No answer from {self.host} within {CALL_TIMEOUT} s"
                 ) from err
-            except DeviceError as err:
+            except MiioDeviceError as err:
                 raise FountainCommandError(str(err)) from err
-            except DeviceException as err:
-                raise FountainConnectionError(str(err)) from err
-            except OSError as err:
+            except MiioError as err:
                 raise FountainConnectionError(str(err)) from err
 
     def _send(self, command: str, parameters: Any) -> Any:
